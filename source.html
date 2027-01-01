@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tito Medallón · Hamburguesas a la plancha</title>
+<meta name="claude:search" content="A one-page burger menu starring a 1930s-style cartoon burger with white gloves. As the visitor scrolls, the burger spins, waves, walks off one side and returns from the other as the next burger, pointing at its price. It closes on a WhatsApp order button. Sample landing page for a made-up burger shop.">
+<meta name="description" content="La carta de Tito Medallón, hamburguesas a la plancha.">
+<style>
+@font-face { font-family: Gloock; src: url("gloock.woff2") format("woff2"); font-display: block; }
+@font-face { font-family: Belleza; src: url("belleza.woff2") format("woff2"); font-display: swap; }
+
+:root {
+  --ink: #17110d;
+  --paper: #fdf0d2;
+  --aqua: #86cdbf;
+  --vermilion: #f0714c;
+  --mustard: #f6bd3c;
+  --sea: #58b3a8;
+  color-scheme: light;
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--ink); }
+body { font-family: Belleza, sans-serif; color: var(--ink); font-size: 1.125rem; line-height: 1.45; }
+::selection { background: var(--ink); color: var(--paper); }
+a { color: inherit; }
+:focus-visible { outline: 4px solid var(--ink); outline-offset: 4px; border-radius: 6px; }
+
+#stage { position: fixed; inset: 0; overflow: hidden; background: var(--aqua); touch-action: none; user-select: none; -webkit-user-select: none; }
+
+/* Each scene is a full backdrop. The burger drags the next one across the screen. */
+.scene { position: absolute; inset: 0; background: var(--ground); overflow: hidden; }
+.town { position: absolute; left: 0; right: 0; bottom: 14%; width: 100%; height: 46%; color: var(--ink); opacity: .13; }
+.floor { position: absolute; left: 0; right: 0; bottom: 0; height: 14%; background: color-mix(in srgb, var(--ground), var(--ink) 22%); border-top: 6px solid var(--ink); }
+.seam { position: absolute; top: 0; bottom: 0; width: 8px; margin-left: -4px; background: var(--ink); left: 0; }
+#burger { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+h1, h2, .price, .order { font-family: Gloock, serif; font-weight: 400; }
+h1 { position: absolute; left: 0; right: 0; top: 3.5vh; text-align: center; font-size: min(14vw, 24vh); line-height: 1; letter-spacing: -.03em; }
+.hint { position: absolute; left: 5vw; bottom: 0; white-space: nowrap; height: 14%; display: flex; gap: .7em; align-items: center; line-height: 1.2; font-size: clamp(1.1rem, 1.6vw, 1.6rem); }
+.hint svg { width: 1.3em; flex: none; }
+
+.copy { position: absolute; top: 45%; width: 38vw; transform: translateY(-50%); }
+.at-left { left: 5vw; }
+.at-right { right: 2.5vw; }
+h2 { font-size: clamp(2.6rem, 5.2vw, 5.6rem); line-height: 1; letter-spacing: -.025em; text-wrap: balance; }
+.what { margin-top: 1rem; font-size: clamp(1.2rem, 1.85vw, 1.8rem); line-height: 1.3; max-width: 25ch; text-wrap: pretty; }
+.price { display: block; margin-top: 1.4rem; font-size: clamp(5rem, 11vw, 12rem); line-height: .95; letter-spacing: -.035em; }
+.price span { font-size: .5em; vertical-align: .62em; line-height: 0; margin-right: .08em; }
+
+#stops { position: absolute; left: 50%; bottom: max(.6vh, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; z-index: 6; color: var(--ink); transition: color .3s; }
+#stops.night { color: var(--paper); }
+#stops button { width: 34px; height: 34px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; display: grid; place-items: center; }
+#stops button::before { content: ""; width: 9px; height: 9px; border: 2px solid currentColor; border-radius: 50%; transition: background .3s, scale .3s; }
+#stops [aria-current]::before { background: currentColor; scale: 1.25; }
+#stops :focus-visible { outline: 3px solid currentColor; outline-offset: -4px; }
+
+#end { position: absolute; inset: auto 0 0; color: var(--paper); text-align: center; padding: 0 1.25rem max(6.5vh, 2.6rem); visibility: hidden; opacity: 0; transition: opacity .25s, visibility .25s; }
+#end.open { visibility: visible; opacity: 1; }
+#end h2 { font-size: clamp(2.4rem, min(5vw, 8.5vh), 4.8rem); }
+#end p { margin-top: .5rem; }
+.order {
+  display: inline-block; margin-top: 1.1rem; padding: .5em 1.1em .55em; background: var(--mustard); color: var(--ink);
+  font-size: clamp(1.35rem, 1.9vw, 1.7rem); line-height: 1.1; text-decoration: none; border-radius: 999px; transition: background .2s, transform .2s cubic-bezier(.16, 1, .3, 1);
+}
+.order:hover { background: var(--paper); transform: scale(1.04); }
+.order:active { transform: scale(.97); }
+#end :focus-visible { outline-color: var(--paper); }
+#end .note { font-size: 1rem; margin-top: .9rem; color: #cdbf9f; }
+
+#grain { position: absolute; inset: -60px; pointer-events: none; opacity: .09; mix-blend-mode: multiply; }
+
+@media (max-width: 760px), (max-aspect-ratio: 1/1) {
+  h1 { top: 7svh; font-size: min(21.5vw, 13svh); line-height: .9; }
+  h1 span { display: block; }
+  .hint { left: 0; right: 0; width: auto; height: auto; top: calc(8.5svh + min(42vw, 24svh)); bottom: auto; justify-content: center; font-size: 1.25rem; }
+  .copy { top: 8svh; width: auto; left: 6vw; right: 6vw; transform: none; }
+  .at-right { text-align: right; }
+  .at-right .what { margin-left: auto; }
+  h2 { font-size: clamp(2.5rem, 12vw, 5rem); }
+  .what { max-width: 25ch; font-size: 1.3rem; margin-top: .6rem; }
+  .price { font-size: clamp(4.6rem, 24vw, 9rem); margin-top: .9rem; }
+  .town { height: 34%; }
+}
+</style>
+</head>
+<body>
+<main>
+  <div id="stage">
+    <section class="scene" style="--ground: var(--aqua)">
+      <svg class="town" viewBox="0 0 1600 400" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><use href="#town"/></svg>
+      <div class="floor"></div>
+      <h1><span>Tito</span> <span>Medallón</span></h1>
+      <p class="hint">Bajá, que te muestro la carta
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c1 6-1 11 0 17M5 14c2 2 5 4 7 6 2-3 4-5 7-7"/></svg>
+      </p>
+    </section>
+
+    <section class="scene" style="--ground: var(--vermilion)">
+      <svg class="town" viewBox="0 0 1600 400" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><use href="#town"/></svg>
+      <div class="floor"></div>
+      <div class="copy at-left">
+        <h2>La Tito</h2>
+        <p class="what">Medallón de 120 gramos, cheddar, lechuga y tomate. Viene con papas.</p>
+        <strong class="price"><span>$</span>12.500</strong>
+      </div>
+    </section>
+
+    <section class="scene" style="--ground: var(--mustard)">
+      <svg class="town" viewBox="0 0 1600 400" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><use href="#town"/></svg>
+      <div class="floor"></div>
+      <div class="copy at-right">
+        <h2>Doble turno</h2>
+        <p class="what">Dos medallones, doble cheddar, cebolla y kétchup. Viene con papas.</p>
+        <strong class="price"><span>$</span>15.900</strong>
+      </div>
+    </section>
+
+    <section class="scene" style="--ground: var(--sea)">
+      <svg class="town" viewBox="0 0 1600 400" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><use href="#town"/></svg>
+      <div class="floor"></div>
+      <div class="copy at-left">
+        <h2>La de la huerta</h2>
+        <p class="what">Medallón de lentejas, palta, tomate y mucha lechuga. Viene con papas.</p>
+        <strong class="price"><span>$</span>11.900</strong>
+      </div>
+    </section>
+
+    <section class="scene" style="--ground: var(--vermilion)">
+      <svg class="town" viewBox="0 0 1600 400" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><use href="#town"/></svg>
+      <div class="floor"></div>
+      <div class="copy at-right">
+        <h2>La mal dormida</h2>
+        <p class="what">Medallón, panceta, huevo frito y cheddar. Viene con papas.</p>
+        <strong class="price"><span>$</span>16.800</strong>
+      </div>
+    </section>
+
+    <section class="scene" style="--ground: var(--aqua)" aria-hidden="true">
+      <svg class="town" viewBox="0 0 1600 400" preserveAspectRatio="xMidYMax slice"><use href="#town"/></svg>
+      <div class="floor"></div>
+    </section>
+
+    <div class="seam" aria-hidden="true"></div>
+    <canvas id="grain" aria-hidden="true"></canvas>
+    <canvas id="burger" aria-hidden="true"></canvas>
+
+    <nav id="stops" aria-label="La carta"></nav>
+    <section id="end">
+      <h2>La plancha ya está prendida</h2>
+      <p>De martes a domingo, de 19 a 24. Retirás en el local o te la llevamos.</p>
+      <a class="order" href="https://wa.me/?text=Hola%20Tito%2C%20quiero%20hacer%20un%20pedido" target="_blank" rel="noopener">Pedir por WhatsApp</a>
+      <p class="note">Negocio inventado. Ejemplo hecho por Somos Deploy.</p>
+    </section>
+  </div>
+</main>
+
+<div id="photos" hidden>
+  <img data-of="tito" src="tito.webp" alt="">
+  <img data-of="double" src="double.webp" alt="">
+  <img data-of="garden" src="garden.webp" alt="">
+  <img data-of="sleepy" src="sleepy.webp" alt="">
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="town" viewBox="0 0 1600 400">
+    <path transform="scale(1.06 1)" fill="currentColor" d="M0 400V232q4-9 12-8l96-4q9 0 9 9l3 40 22-1 1-118q34-52 74-60 44 12 70 58l4 90 30-2 2-62q3-8 10-8l118 5q9 1 9 9l2 84 26 1q-3-70 2-146l-10-3 4-16q66-9 132 2l2 16-9 3q5 60 3 120l34-1 3-44q40-40 92-44 50 10 88 46l1 62 28 1-2-152q1-10 10-11l98 5q10 1 10 10l3 110 34 2 4-50q44-34 80-76 44 36 76 80l2 58 30-1q1-52-1-104-2-10 8-11l120-4q9 0 9 9l4 132 24-1q3-34 1-66 32-36 80-44 30 8 54 26V400Z"/>
+  </symbol>
+</svg>
+
+<script>
+"use strict";
+const INK = "#17110d", PAPER = "#fdf0d2";
+const TAU = Math.PI * 2, HALF = Math.PI / 2;
+const stage = document.getElementById("stage");
+const canvas = document.getElementById("burger"), c = canvas.getContext("2d");
+const scenes = [...document.querySelectorAll(".scene")], seam = document.querySelector(".seam"), end = document.getElementById("end");
+const params = new URLSearchParams(location.search);
+const pinned = params.has("p") ? +params.get("p") : null;
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const span = (v, a, b) => clamp((v - a) / (b - a));
+const mix = (a, b, t) => a + (b - a) * t;
+const smooth = t => t * t * (3 - 2 * t);
+const easeIn = t => t * t, easeOut = t => 1 - (1 - t) * (1 - t);
+
+let W = 0, H = 0, tall = false, scale = 1;
+function resize() {
+  W = stage.clientWidth; H = stage.clientHeight;
+  tall = W <= 760 || W / H <= 1;
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  scale = tall ? Math.min(W / 550, H * .55 / 500) : Math.min(H * .66 / 500, W * .46 / 560);
+}
+
+/* ---------- Drawing the burger. It is a turned solid: every detail lives at an angle around it. ---------- */
+const WIDE = 150, DOME = 168, LEG = 92;
+const BUN = "#e8a04a", BUN_DARK = "#c97a2c", BUN_LIGHT = "#f8cf86";
+const BUILDS = {
+  tito:   ["patty", "cheese", "tomato", "lettuce"],
+  double: ["patty", "cheese", "patty", "cheese", "onion"],
+  garden: ["lentil", "avocado", "tomato", "lettuce", "lettuce"],
+  sleepy: ["patty", "cheese", "bacon", "egg"],
+};
+const CAST = ["tito", "tito", "double", "garden", "sleepy", "sleepy"];
+
+let turn = 0, boil = 0;
+const wobble = a => 1.1 * Math.sin(3 * a + boil * 2.4);
+const domeRadius = up => WIDE * Math.pow(Math.max(0, 1 - Math.pow(clamp(up / DOME), 2.5)), 1 / 2.5);
+
+function ink(width = 6) { c.lineWidth = width; c.strokeStyle = INK; c.lineJoin = c.lineCap = "round"; c.stroke(); }
+
+/* A ring of filling: flat top, hanging edge given by drop(material angle). */
+function ring(y, h, w, color, drop) {
+  c.beginPath();
+  c.moveTo(-w * .96, y - h);
+  for (let i = 0; i <= 64; i++) {
+    const a = -HALF + Math.PI * i / 64;
+    c.lineTo(w * Math.sin(a), y + 9 * Math.cos(a) + drop(a - turn) + wobble(a));
+  }
+  c.lineTo(w * .96, y - h);
+  c.closePath();
+  c.fillStyle = color; c.fill(); ink();
+}
+function slab(y, h, w, color, r = h / 2) {
+  c.beginPath();
+  c.moveTo(-w + r, y - h);
+  c.bezierCurveTo(-w - 5, y - h, -w - 5, y, -w + r, y + 2);
+  c.quadraticCurveTo(0, y + 16, w - r, y + 2);
+  c.bezierCurveTo(w + 5, y, w + 5, y - h, w - r, y - h);
+  c.closePath();
+  c.fillStyle = color; c.fill();
+}
+const near = (a, at) => Math.abs(Math.atan2(Math.sin(a - at), Math.cos(a - at)));
+function marks(y, w, color, n, size) {
+  c.fillStyle = color;
+  for (let i = 0; i < n; i++) {
+    const a = i * 2.4 + turn, d = Math.cos(a);
+    if (d < .1) continue;
+    c.beginPath(); c.ellipse(w * Math.sin(a) * .97, y + 7 * d + (i % 3 - 1) * 7, size * d + .5, size * .62, 0, 0, TAU); c.fill();
+  }
+}
+const FILLINGS = {
+  patty:   [38, y => { slab(y, 40, 156, "#6d3a20"); ink(); marks(y - 17, 154, "#4b2412", 17, 6); }],
+  lentil:  [38, y => { slab(y, 40, 154, "#a8642c"); ink(); marks(y - 17, 152, "#7c9a3a", 19, 6); }],
+  cheese:  [9,  y => ring(y, 10, 157, "#ffc832", a => { let d = 0; for (let k = 0; k < 4; k++) d = Math.max(d, 1 - near(a, .5 + k * HALF) / .5); return 25 * Math.max(0, d); })],
+  tomato:  [17, y => { slab(y, 19, 151, "#dd3c27"); ink(); }],
+  onion:   [13, y => { slab(y, 15, 148, "#f3e3ee"); ink(); ring(y - 8, 3, 146, "#c98bb5", () => -7); }],
+  avocado: [15, y => ring(y, 15, 152, "#a9c552", a => 5 * Math.sin(5 * a))],
+  lettuce: [15, y => ring(y, 15, 163, "#67a83c", a => 9 * Math.sin(11 * a) + 3 * Math.sin(4 * a))],
+  bacon:   [14, y => { ring(y, 14, 164, "#b5392b", a => 7 * Math.sin(7 * a)); ring(y - 9, 2, 162, "#f0b7a0", a => 7 * Math.sin(7 * a) - 2); }],
+  egg:     [17, y => { ring(y, 17, 160, "#fffaf0", a => 9 * Math.sin(3 * a) + 7); c.save(); c.beginPath(); const a = wrap(-.35) + turn; if (Math.cos(a) > 0) { c.ellipse(150 * Math.sin(a), y + 4, 34 * Math.cos(a), 13, 0, 0, TAU); c.fillStyle = "#ffb31f"; c.fill(); ink(5); } c.restore(); }],
+};
+
+function domePath(yb) {
+  c.beginPath();
+  for (let i = 0; i <= 50; i++) { const up = DOME * Math.sin(HALF * i / 50); c.lineTo(-domeRadius(up) + wobble(i / 9), yb - up); }
+  for (let i = 50; i >= 0; i--) { const up = DOME * Math.sin(HALF * i / 50); c.lineTo(domeRadius(up) + wobble(i / 7), yb - up); }
+  c.quadraticCurveTo(0, yb + 20, -WIDE, yb);
+  c.closePath();
+}
+/* Maps (angle, height) on the top bun to the screen; hides what is behind. */
+const onBun = (yb, a, up) => [domeRadius(up) * Math.sin(clamp(a + turn, -HALF, HALF)), yb - up];
+function patch(yb, pts) {
+  if (pts.every(([a]) => Math.cos(a + turn) < 0)) return false;
+  c.beginPath();
+  for (const [a, up] of pts) c.lineTo(...onBun(yb, wrap(a), up));
+  c.closePath();
+  return true;
+}
+/* Keep angles continuous around the camera so a patch never tears. */
+const wrap = a => { let v = a + turn; v -= TAU * Math.round(v / TAU); return v - turn; };
+const oval = (a, up, ra, rb) => Array.from({ length: 30 }, (_, i) => [a + ra * Math.cos(TAU * i / 30), up + rb * Math.sin(TAU * i / 30)]);
+
+const SEEDS = [[-.75, 138], [-.25, 152], [.3, 150], [.8, 136], [-1.2, 110], [1.25, 112], [1.7, 140], [2.1, 105], [2.5, 145], [2.9, 90], [3.4, 128], [3.8, 88], [4.1, 140], [4.6, 108], [2.4, 60], [3.3, 50], [4.3, 62], [-1.45, 66], [1.5, 64]];
+
+function face(yb, s) {
+  const blink = s.blink;
+  for (const side of [-1, 1]) {
+    const a = side * .275;
+    if (!patch(yb, oval(a, 88, .215, 42))) continue;
+    c.fillStyle = "#fffdf5"; c.fill(); ink(5.5);
+    if (blink) {
+      patch(yb, oval(a, 88, .215, 42)); c.fillStyle = BUN; c.fill(); ink(5.5);
+      c.beginPath(); for (let i = -6; i <= 6; i++) c.lineTo(...onBun(yb, wrap(a + i * .032), 74 - (1 - (i / 6) ** 2) * 9)); ink(6);
+      continue;
+    }
+    const px = a + s.lookX * .07, py = 80 + s.lookY * 9;
+    patch(yb, oval(px, py, .125, 29)); c.fillStyle = INK; c.fill();
+    /* The slice cut out of the pupil, as the cartoons of the time had it. */
+    if (patch(yb, [[px, py], [px + .07, py + 32], [px + .19, py + 18]])) { c.fillStyle = "#fffdf5"; c.fill(); }
+  }
+  for (const side of [-1, 1]) {
+    const a = side * .33;
+    if (Math.cos(a + turn) < .12) continue;
+    c.beginPath(); for (let i = -4; i <= 4; i++) c.lineTo(...onBun(yb, wrap(a + i * .035), 142 + s.brow + (1 - (i / 4) ** 2) * 6)); ink(7);
+  }
+  const top = [], bottom = [];
+  for (let i = -12; i <= 12; i++) { const u = i / 12, lift = 17 * u * u; top.push([u * .58, 33 + lift]); bottom.push([u * .58, 33 + lift - s.mouth * (1 - u * u)]); }
+  if (patch(yb, [...top, ...bottom.reverse()])) {
+    c.fillStyle = "#4a1210"; c.fill();
+    c.save(); c.clip();
+    if (patch(yb, oval(.04, 31 - s.mouth, .27, 15))) { c.fillStyle = "#ee6a5a"; c.fill(); }
+    c.restore();
+    patch(yb, [...top, ...bottom]); ink(6);
+    for (const side of [-1, 1]) if (Math.cos(side * .6 + turn) > .1) { c.beginPath(); for (let i = -3; i <= 3; i++) c.lineTo(...onBun(yb, wrap(side * (.6 + .02 * (1 - (i / 3) ** 2))), 51 + i * 3.4)); ink(5.5); }
+  }
+}
+
+function hose(x0, y0, cx, cy, x1, y1, width = 15) {
+  c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo(cx, cy, x1, y1); ink(width);
+}
+/* Glove: one rounded mitten of four fingers, inked as a single shape. open 0 = relaxed, 1 = spread. */
+const FINGERS = [ /* root, relaxed tip, spread tip, width */
+  [[-13, -42], [-15, -76], [-33, -87], 24],
+  [[1, -46], [3, -83], [2, -99], 25],
+  [[15, -42], [20, -75], [36, -85], 24],
+  [[-15, -22], [-34, -46], [-56, -47], 23],
+];
+function glove(x, y, angle, flip, open) {
+  c.save(); c.translate(x, y); c.rotate(angle); c.scale(Math.abs(flip) < .45 ? .45 * (flip < 0 ? -1 : 1) : flip, 1); c.lineCap = c.lineJoin = "round";
+  for (const [color, extra] of [[INK, 11], ["#fffdf5", 0]]) {
+    c.strokeStyle = c.fillStyle = color;
+    FINGERS.forEach(([root, calm, wide, w], i) => {
+      const tx = mix(calm[0], wide[0], open), ty = mix(calm[1], wide[1], open);
+      c.lineWidth = w + extra; c.beginPath(); c.moveTo(...root);
+      if (i === 3) c.quadraticCurveTo(-36, -25, tx, ty); else c.lineTo(tx, ty);
+      c.stroke();
+    });
+    c.beginPath(); c.ellipse(0, -28, 28 + extra / 2, 27 + extra / 2, 0, 0, TAU); c.fill();
+  }
+  c.beginPath(); for (const k of [-11, 1, 13]) { c.moveTo(k, -40); c.lineTo(k * .8, -25); } ink(4);
+  /* Rolled cuff */
+  c.beginPath(); c.roundRect(-25, -7, 50, 19, 9.5); c.fillStyle = "#fffdf5"; c.fill(); ink(5.5);
+  c.restore();
+}
+/* The real burger, carried on the fingertips. It pops onto the plate once the cartoon has arrived. */
+const PHOTOS = {};
+for (const img of document.querySelectorAll("#photos img")) PHOTOS[img.dataset.of] = img;
+function tray(s) {
+  const side = s.tray.side, a = side < 0 ? s.left : s.right, img = PHOTOS[s.build];
+  const x = side * a.x * Math.cos(turn) + a.z * Math.sin(turn), y = a.y - 103, g = s.tray.grow;
+  if (g <= 0) return;
+  c.save(); c.translate(x, y); c.scale(g, g);
+  c.beginPath(); c.ellipse(0, 0, 108, 15, 0, 0, TAU); c.fillStyle = "#fffdf5"; c.fill(); ink(6);
+  c.beginPath(); c.ellipse(0, -3, 74, 7, 0, 0, TAU); c.fillStyle = "#dccfae"; c.fill();
+  if (img.complete && img.naturalWidth) {
+    const w = Math.min(218, 205 * img.naturalWidth / img.naturalHeight), h = w * img.naturalHeight / img.naturalWidth;
+    c.rotate(s.tray.tip); c.drawImage(img, -w / 2, 6 - h, w, h);
+  }
+  c.restore();
+}
+function shoe(x, y, toe) {
+  const dx = toe * 34;
+  c.lineCap = "round";
+  for (const [color, extra] of [[INK, 11], [PAPER, 0]]) {
+    c.strokeStyle = color;
+    c.lineWidth = 27 + extra; c.beginPath(); c.moveTo(x, y - 8); c.lineTo(x + dx * .3, y - 9); c.stroke();
+    c.lineWidth = 37 + extra; c.beginPath(); c.moveTo(x + dx * .55, y - 13); c.lineTo(x + dx, y - 12); c.stroke();
+  }
+  c.beginPath(); c.moveTo(x - Math.sign(dx || 1) * 13, y + 6); c.lineTo(x + dx + Math.sign(dx || 1) * 15, y + 7); ink(7);
+}
+
+function limb(side, s) {
+  const a = side < 0 ? s.left : s.right, k = Math.cos(turn), z = Math.sin(turn);
+  const on = (x, depth) => side * x * k + depth * z;
+  const cx = on(a.cx, a.cz), x = on(a.x, a.z);
+  hose(on(143, 0), -60, cx, a.cy, x, a.y);
+  const facing = clamp(side * k * 1.6, -1, 1);
+  glove(x, a.y, Math.atan2(x - cx, a.cy - a.y) + facing * a.tilt, facing * a.thumb, a.open);
+}
+
+function burger(s) {
+  turn = s.turn;
+  const k = Math.cos(turn), z = Math.sin(turn);
+  c.save();
+  c.translate(s.x, s.y); c.scale(scale, scale);
+  c.fillStyle = "rgba(23,17,13,.3)";
+  c.beginPath(); c.ellipse(0, 6, 150 - s.hop * .5, 15 - s.hop * .05, 0, 0, TAU); c.fill();
+  c.translate(0, -s.hop); c.rotate(s.lean);
+
+  const legs = [-1, 1].map(side => {
+    const ph = s.step + (side > 0 ? Math.PI : 0);
+    const swing = Math.cos(ph) * 64 * s.walk, lift = Math.max(0, -Math.sin(ph)) * 36 * s.walk;
+    return { side, hx: side * 50 * k, fx: side * 58 * k + swing * z, fy: -lift, depth: -side * z, toe: clamp(side * .75 * k + 1.15 * z, -1, 1) };
+  }).sort((a, b) => a.depth - b.depth);
+  const hip = -LEG - s.bob;
+  for (const l of legs) { hose(l.hx, hip - 10, (l.hx + l.fx) / 2 + l.toe * (9 + s.bob * .8 + Math.abs(l.fy) * .6), (hip + l.fy) / 2, l.fx, l.fy - 14); shoe(l.fx, l.fy, l.toe); }
+
+  c.translate(0, hip); c.scale(1 + s.squash, 1 - s.squash);
+  const back = [-1, 1].filter(side => -side * z <= .62), front = [-1, 1].filter(side => -side * z > .62);
+  for (const side of back) limb(side, s);
+
+  slab(0, 46, 149, BUN, 30);
+  c.save(); c.clip(); c.fillStyle = BUN_DARK; c.beginPath(); c.ellipse(60, 16, 170, 20, -.06, 0, TAU); c.fill(); c.restore();
+  slabOutline(0, 46, 149, 30);
+  let y = -42;
+  for (const name of BUILDS[s.build]) { FILLINGS[name][1](y); y -= FILLINGS[name][0]; }
+
+  const yb = y + 2;
+  /* Olive on a stick */
+  c.save(); c.translate(0, yb - DOME + 6); c.rotate(s.sway);
+  c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -34); ink(7);
+  c.beginPath(); c.ellipse(0, -42, 15, 18, 0, 0, TAU); c.fillStyle = "#8fa53a"; c.fill(); ink(5.5);
+  c.beginPath(); c.arc(0, -54, 5, 0, TAU); c.fillStyle = "#dd3c27"; c.fill();
+  c.restore();
+
+  domePath(yb); c.fillStyle = BUN; c.fill();
+  c.save(); domePath(yb); c.clip();
+  c.fillStyle = BUN_DARK; c.beginPath(); c.moveTo(170, yb - 190); c.quadraticCurveTo(150, yb - 30, -40, yb + 2); c.lineTo(-40, yb + 40); c.lineTo(190, yb + 40); c.closePath(); c.fill();
+  c.fillStyle = BUN_LIGHT; c.beginPath(); c.ellipse(-82, yb - 116, 13, 31, .72, 0, TAU); c.fill();
+  for (const [a, up] of SEEDS) if (Math.cos(a + turn) > .05 && patch(yb, oval(a, up, .05, 6.5))) { c.fillStyle = "#fff0c4"; c.fill(); ink(3); }
+  face(yb, s);
+  c.restore();
+  domePath(yb); ink(7);
+  if (k > -.1) { c.beginPath(); c.ellipse((domeRadius(56) + 5) * z, yb - 56, 17 - 3 * Math.abs(z), 12, 0, 0, TAU); c.fillStyle = INK; c.fill(); c.beginPath(); c.ellipse((domeRadius(56) + 5) * z - 5, yb - 60, 4.5, 2.6, -.3, 0, TAU); c.fillStyle = "#fffdf5"; c.fill(); }
+
+  for (const side of front) limb(side, s);
+  if (s.tray) tray(s);
+  c.restore();
+  return yb;
+}
+function slabOutline(y, h, w, r) {
+  c.beginPath(); c.moveTo(-w + r, y - h); c.bezierCurveTo(-w - 5, y - h, -w - 5, y, -w + r, y + 2); c.quadraticCurveTo(0, y + 16, w - r, y + 2); c.bezierCurveTo(w + 5, y, w + 5, y - h, w - r, y - h); ink(7);
+}
+
+/* ---------- The film: six stops. A move always goes from one whole stop to another. ---------- */
+const LAST = 5;
+const place = k => (k === 0 || k === LAST) ? .5 : (k % 2 ? (tall ? .73 : .76) : (tall ? .27 : .24));
+const gaze = k => (k === 0 || k === LAST) ? 0 : (k % 2 ? -.36 : .36);
+
+/* Arms, in body space: hand (x, y, z) and the elbow pull (cx, cy, cz). x points away from the body, z to the front. */
+const waveArm = (t, x = tall ? 196 : 222) => ({ x: x + 12 * Math.sin(t * 8.5), y: -196, z: 0, cx: x + 6, cy: -62, cz: 0, tilt: .26 * Math.sin(t * 8.5 - .5), open: 1, thumb: 1 });
+const restArm = t => ({ x: 186, y: 6 + 3 * Math.sin(t * 5), z: 0, cx: 204, cy: -50, cz: 0, tilt: 0, open: .1, thumb: -1 });
+const swingArm = ph => ({ x: 158, y: -2, z: 84 * Math.cos(ph), cx: 180, cy: -36, cz: 30 * Math.cos(ph), tilt: 0, open: .1, thumb: -1 });
+const aheadArm = t => ({ x: 178, y: -190, z: 142 + 12 * Math.sin(t * 8.5), cx: 184, cy: -58, cz: 130, tilt: .26 * Math.sin(t * 8.5 - .5), open: 1, thumb: 1 });
+/* Like a waiter: the forearm straight up under the plate, the other hand behind the back. */
+const serveArm = t => ({ x: tall ? 284 : 298, y: -76 + 4 * Math.sin(t * 5), z: 0, cx: tall ? 284 : 298, cy: -14, cz: 0, tilt: 0, open: .75, thumb: 1 });
+const behindArm = t => ({ x: 104, y: -66, z: 0, cx: 232, cy: -12 + 3 * Math.sin(t * 5), cz: 0, tilt: 0, open: .1, thumb: 1 });
+const blend = (a, b, t) => { const o = {}; for (const key in a) o[key] = mix(a[key], b[key], t); return o; };
+const pop = t => t <= 0 ? 0 : t >= 1 ? 1 : 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2);
+
+/* At rest beside a price, the arm on that side serves the burger. */
+function resting(k, t) {
+  if (k === 0) return [restArm(t), waveArm(t)];
+  if (k === LAST) return [restArm(t), waveArm(t, 190)];
+  const far = tall ? behindArm(t) : waveArm(t);
+  return k % 2 ? [serveArm(t), far] : [far, serveArm(t)];
+}
+
+function pose(a, b, q, t) {
+  const s = { build: CAST[q < .5 ? a : b], turn: gaze(a), hop: 0, walk: 0, step: 0, lean: 0, edge: 0, a, b, iris: a === LAST ? 1 : 0 };
+  let at = place(a), arms = resting(a, t);
+  const dir = (a === 0 || b === LAST) ? 1 : (b === 0 || a === LAST) ? -1 : place(a) > .5 ? 1 : -1;
+  s.from = dir > 0 ? "left" : "right";
+
+  if (a !== b && q > 0) {
+    const next = resting(b, t);
+    if (a + b === 1) {
+      /* Twirl between the centre and the first price, both hands up. */
+      const e = smooth(q), up = smooth(Math.min(span(q, 0, .2), 1 - span(q, .8, 1)));
+      at = mix(place(a), place(b), e);
+      s.turn = mix(gaze(a), gaze(b) + dir * TAU, e);
+      s.hop = Math.abs(Math.sin(q * TAU)) * 46;
+      s.lean = .07 * dir * Math.sin(q * Math.PI);
+      arms = arms.map((arm, i) => blend(blend(arm, next[i], smooth(q)), waveArm(t + i * .37), up));
+      s.edge = smooth(span(q, .1, .85));
+    } else {
+      let w = q;
+      if (b === LAST) { w = span(q, 0, .62); s.iris = span(q, .58, 1); }
+      if (a === LAST) { w = span(q, .32, 1); s.iris = 1 - span(q, 0, .38); }
+      const side = dir * 1.02, off = smooth(span(w, 0, .2)), on = smooth(span(w, .8, 1));
+      if (a === LAST || b === LAST) { at = mix(at, place(b), smooth(w)); s.edge = smooth(span(w, .05, .9)); }
+      else {
+        /* Out through one side, back in through the other, already dressed as the next burger. */
+        const out = 265 * scale / W, exit = dir > 0 ? 1 + out : -out, entry = dir > 0 ? -out : 1 + out;
+        at = w < .5 ? mix(at, exit, easeIn(w * 2)) : mix(entry, place(b), easeOut(w * 2 - 1));
+        s.edge = easeIn(span(w, .06, .5));
+      }
+      s.turn = mix(mix(gaze(a), side, off), gaze(b), on);
+      s.walk = Math.min(off, 1 - on);
+      s.step = dir * at * W / (scale * 40);
+      s.lean = .05 * dir * s.walk;
+      s.hop = Math.abs(Math.sin(s.step)) * 9 * s.walk;
+      const far = dir > 0 ? 1 : 0;
+      arms = arms.map((arm, i) => blend(blend(arm, i === far ? aheadArm(t) : swingArm(s.step + Math.PI * i), off), next[i], on));
+    }
+  }
+  [s.left, s.right] = arms;
+  const stop = a === b ? a : q < .5 ? a : b, grow = a === b || q === 0 ? 1 : q < .5 ? 1 - smooth(span(q, 0, .1)) : pop(span(q, .88, 1));
+  s.tray = stop > 0 && stop < LAST ? { side: stop % 2 ? -1 : 1, grow, tip: .025 * Math.sin(t * 5 - .7) } : null;
+  s.x = at * W; s.y = H * .93;
+  const beat = Math.sin(t * 5), look = a === b ? (gaze(a) ? Math.sign(gaze(a)) : 0) : 0;
+  s.bob = 5 + 5 * beat; s.squash = .016 * -beat;
+  s.sway = .12 * Math.sin(t * 5 - .9) - .22 * dir * s.walk;
+  s.blink = (t % 3.7) < .13; s.mouth = 27 + 5 * Math.sin(t * 2.6); s.brow = 3 * Math.sin(t * 2.6);
+  s.lookX = look * (Math.sin(t * .9) > -.2 ? 1 : 0); s.lookY = tall && s.lookX ? .8 : 0;
+  return s;
+}
+
+function iris(amount, cx, cy) {
+  if (amount <= 0) return;
+  const open = Math.hypot(W, H), shut = tall ? Math.min(W * .4, H * .235) : H * .255;
+  const r = mix(open, shut, 1 - Math.pow(1 - amount, 3));
+  const x = mix(W / 2, W / 2, amount), y = mix(H * .5, tall ? H * .36 : H * .31, amount);
+  c.beginPath(); c.rect(0, 0, W, H); c.arc(x, y, r, 0, TAU, true); c.fillStyle = INK; c.fill();
+}
+
+function render(a, b, q, t) {
+  boil = Math.floor(t * 8);
+  const s = pose(a, b, q, t), close = s.iris;
+  scenes.forEach((el, i) => {
+    let clip = "none", on = i === a;
+    if (i === b && a !== b) { on = s.edge > 0; const hide = (1 - s.edge) * 100; clip = s.from === "left" ? `inset(0 ${hide}% 0 0)` : `inset(0 0 0 ${hide}%)`; }
+    el.style.visibility = on ? "visible" : "hidden"; el.style.clipPath = clip; el.style.zIndex = i === b ? 1 : 0;
+  });
+  seam.style.zIndex = 2; canvas.style.zIndex = 4; document.getElementById("grain").style.zIndex = 3; end.style.zIndex = 5;
+  const moving = s.edge > 0 && s.edge < 1;
+  seam.style.visibility = moving ? "visible" : "hidden";
+  seam.style.transform = `translateX(${(s.from === "left" ? s.edge : 1 - s.edge) * W}px)`;
+
+  c.clearRect(0, 0, W, H);
+  if (close > 0) {
+    /* Closing shot: the burger rises into the circle. */
+    const z = mix(1, tall ? .8 : .76, close), e = 1 - Math.pow(1 - close, 3);
+    const faceY = s.y - (LEG + 200) * scale, target = tall ? H * .36 : H * .33;
+    c.save(); c.translate(W / 2, 0); c.scale(z, z); c.translate(-W / 2, 0);
+    c.translate(0, e * (target / z - faceY)); burger(s); c.restore();
+    iris(close);
+  } else burger(s);
+  end.classList.toggle("open", close > .75);
+  stops.classList.toggle("night", close > .6);
+}
+
+/* ---------- One gesture, one stop. A nudge and a long swipe do the same: the move always finishes. ---------- */
+const stops = document.getElementById("stops");
+const NAMES = ["Inicio", ...[...document.querySelectorAll(".copy h2")].map(h => h.textContent), "Pedir"];
+let here = 0, going = 0, started = 0, freeAt = 0;
+const lasts = (a, b) => a + b === 1 ? 1500 : Math.max(a, b) === LAST ? 2300 : 1500;
+
+function goTo(k) {
+  k = clamp(k, 0, LAST);
+  if (here !== going || k === here) return false;
+  going = k; started = performance.now();
+  mark();
+  return true;
+}
+const step = by => goTo(here + by);
+function mark() { [...stops.children].forEach((b, i) => i === going ? b.setAttribute("aria-current", "step") : b.removeAttribute("aria-current")); }
+NAMES.forEach((name, i) => {
+  const b = document.createElement("button");
+  b.type = "button"; b.setAttribute("aria-label", name); b.title = name;
+  b.addEventListener("click", () => goTo(i));
+  stops.append(b);
+});
+mark();
+
+/* A trackpad keeps sending its own momentum after the fingers leave. That tail only fades,
+   so a new gesture is either a pause followed by movement, or a push stronger than the tail. */
+let wheelAt = 0, wheelSize = 0;
+addEventListener("wheel", e => {
+  e.preventDefault();
+  if (e.ctrlKey) return;
+  const now = performance.now(), size = Math.abs(e.deltaY) * (e.deltaMode ? 30 : 1);
+  const fresh = now - wheelAt > 140 || size > wheelSize * 1.5 + 4 || (size >= 50 && size >= wheelSize && now > freeAt + 200);
+  wheelAt = now; wheelSize = size;
+  if (fresh && size > 1 && now > freeAt) step(Math.sign(e.deltaY));
+}, { passive: false });
+
+let touch = null;
+addEventListener("touchstart", e => { touch = e.touches.length === 1 ? e.touches[0].clientY : null; }, { passive: true });
+addEventListener("touchmove", e => {
+  if (touch === null) return;
+  const moved = touch - e.touches[0].clientY;
+  if (Math.abs(moved) > 22) { touch = null; step(Math.sign(moved)); }
+}, { passive: true });
+
+addEventListener("keydown", e => {
+  if (e.target.closest("a, button") && (e.key === " " || e.key === "Enter")) return;
+  const by = { ArrowDown: 1, ArrowRight: 1, PageDown: 1, " ": e.shiftKey ? -1 : 1, ArrowUp: -1, ArrowLeft: -1, PageUp: -1 }[e.key];
+  if (by) { e.preventDefault(); step(by); }
+  else if (e.key === "Home") goTo(0);
+  else if (e.key === "End") goTo(LAST);
+});
+addEventListener("resize", resize);
+
+function frame(now) {
+  let q = 0;
+  if (here !== going) {
+    q = still.matches ? 1 : clamp((now - started) / lasts(here, going));
+    if (q >= 1) { here = going; q = 0; freeAt = now; }
+  }
+  render(here, going, q, still.matches ? 1 : now / 1000);
+  requestAnimationFrame(frame);
+}
+
+function grain() {
+  const g = document.getElementById("grain"), n = 220;
+  const tile = document.createElement("canvas"); tile.width = tile.height = n;
+  const x = tile.getContext("2d"), d = x.createImageData(n, n);
+  for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 150; }
+  x.putImageData(d, 0, 0);
+  g.width = innerWidth + 120; g.height = innerHeight + 120;
+  const gx = g.getContext("2d"); gx.fillStyle = gx.createPattern(tile, "repeat"); gx.fillRect(0, 0, g.width, g.height);
+  if (!still.matches) setInterval(() => { g.style.transform = `translate(${Math.random() * 50 - 25 | 0}px, ${Math.random() * 50 - 25 | 0}px)`; }, 120);
+}
+
+resize(); grain();
+if (pinned !== null) {
+  /* ?p=1.4 freezes the move from stop 1 to 2 at 40%; &back=1 plays it the other way. */
+  const k = Math.min(LAST, Math.floor(pinned)), q = pinned - k, t = +(params.get("t") || 1);
+  const draw = () => q === 0 || k === LAST ? render(k, k, 0, t) : params.has("back") ? render(k + 1, k, q, t) : render(k, k + 1, q, t);
+  end.style.transition = "none"; draw(); document.fonts.ready.then(draw); addEventListener("load", draw);
+} else requestAnimationFrame(frame);
+</script>
+</body>
+</html>
